@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Tiles</title>
+  <style>
+    :root{
+      --bg:#090b10;
+      --card:#151922;
+      --text:#f5f7fb;
+      --muted:#a7afbf;
+      --accent:#ffffff;
+      --gap:14px;
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0; min-height:100%; font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); position:relative}
+    body::before{
+      content:"";
+      position:fixed;
+      inset:-20%;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(90,130,210,.35), transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(150,110,210,.28), transparent 45%),
+        radial-gradient(circle at 60% 90%, rgba(80,160,190,.25), transparent 50%);
+      filter:blur(60px);
+      opacity:0;
+      animation:auroraIn 1.4s ease forwards;
+    }
+
+    @keyframes auroraIn{
+      to{opacity:1}
+    }
+    body{padding:34px}
+
+    .page{max-width:1240px;margin:auto;position:relative;z-index:1}
+    header{display:flex;justify-content:space-between;align-items:end;gap:24px;margin:0 0 64px}
+    h1{font-size:clamp(30px,4vw,58px);line-height:.95;margin:0;letter-spacing:-.045em;text-shadow:0 0 18px rgba(255,255,255,.35),0 0 46px rgba(255,255,255,.18)}
+    header p{margin:0;color:var(--muted);max-width:480px;line-height:1.5}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      grid-auto-rows:190px;
+      gap:var(--gap);
+    }
+
+    @property --angle{
+      syntax:'<angle>';
+      initial-value:0deg;
+      inherits:false;
+    }
+
+    .tile{
+      position:relative;
+      display:block;
+      color:inherit;
+      text-decoration:none;
+      overflow:hidden;
+      border-radius:var(--radius);
+      background:var(--card);
+      cursor:pointer;
+      isolation:isolate;
+      margin:10px;
+      opacity:0;
+      transform:translateY(20px);
+      animation:tileIn .55s cubic-bezier(.2,.8,.2,1) both;
+      transition:
+        transform .45s cubic-bezier(.2,.8,.2,1),
+        box-shadow .45s ease,
+        filter .4s ease,
+        z-index 0s linear .45s;
+      box-shadow:0 8px 30px rgba(0,0,0,.22);
+    }
+
+    @keyframes tileIn{
+      to{opacity:1;transform:translateY(0)}
+    }
+
+    .grid .tile:nth-child(1){animation-delay:.15s}
+    .grid .tile:nth-child(2){animation-delay:.23s}
+    .grid .tile:nth-child(3){animation-delay:.31s}
+    .grid .tile:nth-child(4){animation-delay:.39s}
+    .grid .tile:nth-child(5){animation-delay:.47s}
+
+    .tile:hover{
+      transform:scale(1.05);
+      z-index:20;
+      transition:
+        transform .45s cubic-bezier(.2,.8,.2,1),
+        box-shadow .45s ease,
+        filter .4s ease,
+        z-index 0s;
+      box-shadow:0 28px 70px rgba(0,0,0,.55);
+    }
+
+    /* Sobald irgendeine Kachel gehovert wird: alle anderen dezent abdunkeln */
+    .grid:has(.tile:hover) .tile:not(:hover){
+      filter:grayscale(.55) brightness(.7);
+    }
+
+    /* Rotierendes Licht: konstante Geschwindigkeit, daher braucht ein größerer
+       Kachelumfang länger für eine volle Umdrehung */
+    .tile{--spin-duration:7.5s}
+    .tile.wide:not(.tall){--spin-duration:12.5s}
+    .tile.tall:not(.wide){--spin-duration:10.5s}
+    .tile.wide.tall{--spin-duration:15.5s}
+
+    .tile::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      border-radius:inherit;
+      padding:3px;
+      background:conic-gradient(from var(--angle),
+        transparent 0deg,
+        transparent 260deg,
+        rgba(150,180,220,.65) 305deg,
+        rgba(230,238,250,.9) 335deg,
+        rgba(150,180,220,.65) 355deg,
+        transparent 360deg);
+      -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;
+      mask-composite:exclude;
+      opacity:0;
+      z-index:6;
+      pointer-events:none;
+      transition:opacity .35s ease;
+      animation:rotate-border var(--spin-duration) linear infinite;
+    }
+    .tile:hover::before{opacity:.9}
+
+    @keyframes rotate-border{
+      to{ --angle:360deg; }
+    }
+
+    .tile.wide{grid-column:span 2}
+    .tile.tall{grid-row:span 2}
+
+    .thumb,.thumb iframe{
+      position:absolute;inset:0;width:100%;height:100%;border:0;
+    }
+    .thumb{z-index:1}
+    .video-frame{z-index:2;background:#090b10}
+
+    .thumb{
+      background-size:cover;
+      background-position:center;
+      transition:transform .7s ease, filter .5s ease;
+    }
+
+    .tile:hover .thumb{transform:scale(1.04);filter:saturate(1.15)}
+    .thumb::after{
+      content:"";
+      position:absolute;inset:0;
+      background:linear-gradient(180deg,rgba(0,0,0,.02) 25%,rgba(0,0,0,.85) 100%);
+    }
+
+    .video-frame{
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .35s ease;
+      transform:scale(1.02);
+    }
+    .tile:hover .video-frame{opacity:1}
+
+    .play{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:62px;height:62px;border-radius:50%;
+      display:grid;place-items:center;
+      background:rgba(255,255,255,.92);
+      color:#080a0f;
+      font-size:22px;
+      z-index:4;
+      transition:opacity .3s ease,transform .3s ease;
+    }
+    .tile:hover .play{opacity:0;transform:translate(-50%,-50%) scale(.8)}
+
+    .content{
+      position:absolute;left:0;right:0;bottom:0;padding:22px;z-index:5;
+      transform:translateY(44px);
+      transition:transform .45s cubic-bezier(.2,.8,.2,1);
+    }
+    .tile:hover .content{transform:translateY(0)}
+
+    .category{
+      display:inline-block;
+      font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+      color:#111;background:#fff;border-radius:99px;padding:7px 10px;margin-bottom:9px;
+    }
+
+    .title{
+      margin:0 0 9px;font-size:clamp(19px,2vw,29px);line-height:1.05;
+      letter-spacing:-.025em;
+    }
+
+    .description{
+      margin:0;color:#d4d8e0;font-size:14px;line-height:1.4;
+      max-width:620px;
+      opacity:0;
+      transition:opacity .35s ease .08s;
+      outline:none;
+    }
+    .tile:hover .description{opacity:1}
+
+    .controls{
+      display:flex;gap:10px;margin-top:22px;align-items:center;
+    }
+    button{
+      border:1px solid rgba(255,255,255,.14);background:#171b25;color:#fff;
+      padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700;
+    }
+    button:hover{background:#232936}
+    .status{color:#8f98a9;font-size:13px}
+
+    @media(max-width:1050px){
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:650px){
+      body{padding:18px}
+      header{display:block}
+      header p{margin-top:14px}
+      .grid{grid-template-columns:1fr;grid-auto-rows:220px}
+      .tile{margin:6px}
+      .tile.wide,.tile.tall{grid-column:span 1;grid-row:span 1}
+      .tile:hover{transform:scale(1.025)}
+    }
+
+    .impressum{
+      margin:12.5vh auto 0;
+      max-width:560px;
+      padding:18px 22px;
+      border-radius:var(--radius);
+      background:var(--card);
+      color:#d4d8e0;
+      line-height:1.6;
+      font-size:13px;
+      text-align:center;
+    }
+    .impressum h2{
+      margin-top:0;
+      color:#fff;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Meine Videoprojekte</h1>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <a class="tile wide tall"
+      href="https://www.youtube.com/watch?v=HxxO6DgfXq8" target="_blank" rel="noopener noreferrer"
+      data-video="HxxO6DgfXq8">
+      <div class="thumb" style="background-image:url('https://img.youtube.com/vi/HxxO6DgfXq8/maxresdefault.jpg')"></div>
+      <iframe class="video-frame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="play">▶</div>
+      <div class="content">
+        <span class="category">Longform</span>
+        <h2 class="title">Schaffe ich 1:59? </h2>
+        <p class="description">Ich versuche unter 2h in Linz zu laufen. Ohne viel Training...kann ich es schaffen?</p>
+      </div>
+    </a>
+
+    <a class="tile"
+      href="https://www.youtube.com/watch?v=Ismhd5MpSi4" target="_blank" rel="noopener noreferrer"
+      data-video="Ismhd5MpSi4">
+      <div class="thumb" style="background-image:url('https://img.youtube.com/vi/Ismhd5MpSi4/maxresdefault.jpg')"></div>
+      <iframe class="video-frame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="play">▶</div>
+      <div class="content">
+        <span class="category">Short</span>
+        <h2 class="title">Satire mit KI?</h2>
+        <p class="description">Meine KI "Chippy" zwingt mich zu Sport.</p>
+      </div>
+    </a>
+
+    <a class="tile tall"
+      href="https://www.youtube.com/watch?v=S8IX0T0m5q4" target="_blank" rel="noopener noreferrer"
+      data-video="S8IX0T0m5q4">
+      <div class="thumb" style="background-image:url('https://img.youtube.com/vi/S8IX0T0m5q4/maxresdefault.jpg')"></div>
+      <iframe class="video-frame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="play">▶</div>
+      <div class="content">
+        <span class="category">Short</span>
+        <h2 class="title">skiing ad</h2>
+        <p class="description">Ski-Insta-Werbung mit meiner Stimme.</p>
+      </div>
+    </a>
+
+    <a class="tile"
+      href="https://www.youtube.com/watch?v=v3evtXFkvd0" target="_blank" rel="noopener noreferrer"
+      data-video="v3evtXFkvd0">
+      <div class="thumb" style="background-image:url('https://img.youtube.com/vi/v3evtXFkvd0/maxresdefault.jpg')"></div>
+      <iframe class="video-frame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="play">▶</div>
+      <div class="content">
+        <span class="category">longform</span>
+        <h2 class="title">MTB-Minute</h2>
+        <p class="description">ist mein erstes Serienformat und meiner Leidenschaft gewidmet.</p>
+      </div>
+    </a>
+
+    <a class="tile wide"
+      href="https://www.youtube.com/watch?v=tNU8-6dw6FM" target="_blank" rel="noopener noreferrer"
+      data-video="tNU8-6dw6FM">
+      <div class="thumb" style="background-image:url('https://img.youtube.com/vi/tNU8-6dw6FM/maxresdefault.jpg')"></div>
+      <iframe class="video-frame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div class="play">▶</div>
+      <div class="content">
+        <span class="category">longform</span>
+        <h2 class="title">Christoph Fritz & Günther Lainer</h2>
+        <p class="description">in "JOY": das Monster das keines mehr sein möchte. Teamprojekt.</p>
+      </div>
+    </a>
+
+  </main>
+
+  <section id="impressum" class="impressum">
+    <h2>Impressum</h2>
+
+    <p>
+      <strong>Medieninhaber:</strong><br>
+      Julian Klambauer
+    </p>
+
+    <p>
+      <strong>Unternehmensgegenstand:</strong><br>
+      Präsentation eigener Videoprojekte und audiovisueller Medienproduktionen.
+    </p>
+
+    <p>
+      <strong>Wohnort:</strong><br>
+      Vöcklabruck, Österreich
+    </p>
+
+    <p>
+      <strong>E-Mail:</strong><br>
+      julian.klambauer@gmx.at
+    </p>
+
+    <p>
+      <strong>Grundlegende Richtung:</strong><br>
+      Präsentation und Information über eigene Videoprojekte
+      und audiovisuelle Arbeiten.
+    </p>
+  </section>
+</div>
+
+<script>
+  const tiles = document.querySelectorAll('.tile');
+
+  tiles.forEach(tile => {
+    const iframe = tile.querySelector('iframe');
+    const id = tile.dataset.video;
+
+    tile.addEventListener('mouseenter', () => {
+      // YouTube-Embed laden und beim Hover stumm automatisch starten.
+      iframe.src =
+        `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=1&rel=0&playsinline=1`;
+    });
+
+    tile.addEventListener('mouseleave', () => {
+      iframe.src = 'about:blank';
+    });
+
+    // Der Klick wird direkt vom <a href="..." target="_blank"> übernommen –
+    // das öffnet das YouTube-Video zuverlässig in einem neuen Tab, auch ohne JavaScript.
+  });
+</script>
+
+
