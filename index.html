@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Julian's Videos</title>
+  <script>
+    try{ if(localStorage.getItem('theme')==='light') document.documentElement.setAttribute('data-theme','light'); }catch(e){}
+  </script>
   <style>
     :root{
       --bg:#090b10;
@@ -13,9 +16,35 @@
       --accent:#ffffff;
       --gap:14px;
       --radius:18px;
+      --h1-shadow:0 0 18px rgba(255,255,255,.35),0 0 46px rgba(255,255,255,.18);
+      --tile-shadow:0 8px 30px rgba(0,0,0,.22);
+      --tile-shadow-hover:0 28px 70px rgba(0,0,0,.55);
+      --dim-filter:grayscale(.55) brightness(.7);
+      --imp-bg:#151922;
+      --imp-text:#d4d8e0;
+      --imp-title:#fff;
+      --imp-shadow:none;
+    }
+    :root[data-theme="light"]{
+      --bg:#f6f8fb;
+      --card:#e3e8f0;
+      --text:#0b0e14;
+      --muted:#566075;
+      --h1-shadow:0 0 30px rgba(110,150,220,.30);
+      --tile-shadow:0 8px 28px rgba(30,50,90,.16);
+      --tile-shadow-hover:0 26px 60px rgba(30,50,90,.32);
+      --dim-filter:grayscale(.5) brightness(.88);
+      --imp-bg:rgba(255,255,255,.78);
+      --imp-text:#0b0e14;
+      --imp-title:#0b0e14;
+      --imp-shadow:0 8px 30px rgba(30,50,90,.10);
     }
 
     *{box-sizing:border-box}
+
+    /* Farbe bei Textmarkierung */
+    ::selection{background:#2ec9b8;color:#06181c}
+    ::-moz-selection{background:#2ec9b8;color:#06181c}
     html,body{margin:0; min-height:100%; font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); position:relative}
     body::before{
       content:"";
@@ -39,7 +68,7 @@
 
     .page{max-width:1240px;margin:auto;position:relative;z-index:1}
     header{display:flex;justify-content:space-between;align-items:end;gap:24px;margin:0 0 64px}
-    h1{font-size:clamp(30px,4vw,58px);line-height:.95;margin:0;letter-spacing:-.045em;text-shadow:0 0 18px rgba(255,255,255,.35),0 0 46px rgba(255,255,255,.18)}
+    h1{font-size:clamp(30px,4vw,58px);line-height:.95;margin:0;letter-spacing:-.045em;text-shadow:var(--h1-shadow)}
     header p{margin:0;color:var(--muted);max-width:480px;line-height:1.5}
 
     .grid{
@@ -74,7 +103,7 @@
         box-shadow .45s ease,
         filter .4s ease,
         z-index 0s linear .45s;
-      box-shadow:0 8px 30px rgba(0,0,0,.22);
+      box-shadow:var(--tile-shadow);
     }
 
     @keyframes tileIn{
@@ -95,12 +124,12 @@
         box-shadow .45s ease,
         filter .4s ease,
         z-index 0s;
-      box-shadow:0 28px 70px rgba(0,0,0,.55);
+      box-shadow:var(--tile-shadow-hover);
     }
 
     /* Sobald irgendeine Kachel gehovert wird: alle anderen dezent abdunkeln */
     .grid:has(.tile:hover) .tile:not(:hover){
-      filter:grayscale(.55) brightness(.7);
+      filter:var(--dim-filter);
     }
 
     /* Rotierendes Licht: konstante Geschwindigkeit, daher braucht ein größerer
@@ -193,6 +222,7 @@
 
     .content{
       position:absolute;left:0;right:0;bottom:0;padding:22px;z-index:5;
+      color:#f5f7fb;
       transform:translateY(44px);
       transition:transform .45s cubic-bezier(.2,.8,.2,1);
     }
@@ -241,24 +271,148 @@
       .tile:hover{transform:scale(1.025)}
     }
 
+    /* Lichtschein, der dem Mauszeiger folgt */
+    .cursor-glow{
+      position:fixed;left:0;top:0;
+      width:140px;height:140px;
+      margin:-70px 0 0 -70px;
+      border-radius:50%;
+      pointer-events:none;
+      z-index:50;
+      background:radial-gradient(circle,
+        rgba(170,195,230,.10) 0%,
+        rgba(160,150,220,.045) 40%,
+        rgba(150,180,220,.015) 62%,
+        transparent 75%);
+      mix-blend-mode:screen;
+      opacity:0;
+      transition:opacity .5s ease;
+      will-change:transform;
+    }
+    .cursor-glow.active{opacity:1}
+    @media (hover:none), (pointer:coarse){
+      .cursor-glow{display:none}
+    }
+
+    /* Heller Modus */
+    html,body{transition:background-color .45s ease,color .45s ease}
+    .impressum{transition:background-color .45s ease,color .45s ease,box-shadow .45s ease}
+    .impressum h2{transition:color .45s ease}
+
+    .aurora-light{
+      position:fixed;
+      inset:-20%;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(120,165,235,.34), transparent 45%),
+        radial-gradient(circle at 80% 15%, rgba(185,155,235,.26), transparent 45%),
+        radial-gradient(circle at 60% 90%, rgba(100,205,215,.28), transparent 50%);
+      filter:blur(60px);
+      opacity:0;
+      transition:opacity .6s ease;
+    }
+    :root[data-theme="light"] .aurora-light{opacity:1}
+    :root[data-theme="light"] body::before{animation:none;opacity:0}
+
+    :root[data-theme="light"] .tile::before{
+      background:conic-gradient(from var(--angle),
+        transparent 0deg,
+        transparent 260deg,
+        rgba(70,120,200,.55) 305deg,
+        rgba(40,90,180,.9) 335deg,
+        rgba(70,120,200,.55) 355deg,
+        transparent 360deg);
+    }
+
+    :root[data-theme="light"] .cursor-glow{
+      mix-blend-mode:multiply;
+      background:radial-gradient(circle,
+        rgba(90,140,215,.14) 0%,
+        rgba(120,130,210,.06) 40%,
+        rgba(100,150,215,.02) 62%,
+        transparent 75%);
+    }
+
+    .theme-toggle{
+      --tg-size:44px;
+      /* vertikal mittig zur Überschrift; rechts derselbe Abstand wie oben */
+      --tg-inset:calc(34px + clamp(30px,4vw,58px) * .95 / 2 - var(--tg-size) / 2);
+      position:fixed;top:var(--tg-inset);right:var(--tg-inset);z-index:60;
+      width:var(--tg-size);height:var(--tg-size);padding:0;
+      border-radius:50%;
+      display:grid;place-items:center;
+      color:#f5f7fb;
+      background:rgba(9,11,16,.35);
+      border:1.5px solid rgba(230,238,250,.6);
+      -webkit-backdrop-filter:blur(10px) saturate(1.2);
+      backdrop-filter:blur(10px) saturate(1.2);
+      box-shadow:0 0 18px rgba(150,180,220,.22);
+      cursor:pointer;
+      transition:transform .3s ease,background-color .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease;
+    }
+    .theme-toggle:hover{
+      background:rgba(255,255,255,.12);
+      transform:scale(1.06);
+    }
+    .theme-toggle:focus-visible{outline:2px solid #2ec9b8;outline-offset:3px}
+    .theme-toggle svg{
+      grid-area:1/1;
+      width:20px;height:20px;
+      fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+      transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1);
+    }
+    .theme-toggle .icon-moon{opacity:0;transform:rotate(-70deg) scale(.6)}
+    :root[data-theme="light"] .theme-toggle .icon-sun{opacity:0;transform:rotate(70deg) scale(.6)}
+    :root[data-theme="light"] .theme-toggle .icon-moon{opacity:1;transform:none}
+    :root[data-theme="light"] .theme-toggle{
+      color:#0b0e14;
+      background:rgba(255,255,255,.6);
+      border-color:rgba(20,35,60,.3);
+      box-shadow:0 4px 18px rgba(30,50,90,.14);
+    }
+    :root[data-theme="light"] .theme-toggle:hover{background:rgba(255,255,255,.9)}
+    @media(max-width:650px){
+      .theme-toggle{
+        --tg-size:40px;
+        --tg-inset:calc(18px + 30px * .95 / 2 - var(--tg-size) / 2);
+      }
+      header{padding-right:62px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      .theme-toggle,.theme-toggle svg,.aurora-light{transition:none}
+    }
+
     .impressum{
       margin:12.5vh auto 0;
       max-width:560px;
       padding:18px 22px;
       border-radius:var(--radius);
-      background:var(--card);
-      color:#d4d8e0;
+      background:var(--imp-bg);
+      box-shadow:var(--imp-shadow);
+      color:var(--imp-text);
       line-height:1.6;
       font-size:13px;
       text-align:center;
     }
     .impressum h2{
       margin-top:0;
-      color:#fff;
+      color:var(--imp-title);
     }
   </style>
 </head>
 <body>
+<div class="cursor-glow" aria-hidden="true"></div>
+<div class="aurora-light" aria-hidden="true"></div>
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Helles Design aktivieren" aria-pressed="false">
+  <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+  </svg>
+  <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/>
+  </svg>
+</button>
 <div class="page">
   <header>
     <div>
@@ -381,5 +535,60 @@
     // Der Klick wird direkt vom <a href="..." target="_blank"> übernommen –
     // das öffnet das YouTube-Video zuverlässig in einem neuen Tab, auch ohne JavaScript.
   });
+
+  // Lichtschein folgt der Maus (weich nachgezogen)
+  (() => {
+    const glow = document.querySelector('.cursor-glow');
+    if (!glow || matchMedia('(hover:none)').matches) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let tx = innerWidth / 2, ty = innerHeight / 2, x = tx, y = ty, running = false;
+
+    function frame(){
+      const k = reduce ? 1 : 0.12;
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      glow.style.transform = `translate3d(${x}px,${y}px,0)`;
+      if (Math.abs(tx - x) > 0.3 || Math.abs(ty - y) > 0.3) {
+        requestAnimationFrame(frame);
+      } else {
+        running = false;
+      }
+    }
+
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      tx = e.clientX; ty = e.clientY;
+      if (!glow.classList.contains('active')) {
+        x = tx; y = ty;
+        glow.classList.add('active');
+      }
+      if (!running) { running = true; requestAnimationFrame(frame); }
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => glow.classList.remove('active'));
+  })();
+
+  // Heller / dunkler Modus
+  (() => {
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return;
+
+    function sync(){
+      const light = root.getAttribute('data-theme') === 'light';
+      btn.setAttribute('aria-pressed', String(light));
+      btn.setAttribute('aria-label', light ? 'Dunkles Design aktivieren' : 'Helles Design aktivieren');
+    }
+
+    btn.addEventListener('click', () => {
+      const light = root.getAttribute('data-theme') === 'light';
+      if (light) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', 'light');
+      try { localStorage.setItem('theme', light ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+
+    sync();
+  })();
 </script>
 
